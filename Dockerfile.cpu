@@ -27,10 +27,13 @@ ENV DISPLAY=:99
 # Copy requirements first for better caching
 COPY requirements.txt .
 
-# Upgrade pip and install Python dependencies
+# Upgrade pip and install PyTorch CPU first (before requirements.txt)
 RUN pip install --no-cache-dir --upgrade pip setuptools wheel && \
-    pip install --no-cache-dir torch torchvision --index-url https://download.pytorch.org/whl/cpu && \
-    pip install --no-cache-dir -r requirements.txt
+    pip install --no-cache-dir torch==2.0.1+cpu torchvision==0.15.2+cpu --extra-index-url https://download.pytorch.org/whl/cpu
+
+# Install Python dependencies (requirements.txt may override torch, so install it last)
+RUN pip install --no-cache-dir -r requirements.txt || pip install --no-cache-dir -r requirements.txt --no-deps && \
+    pip install --no-cache-dir torch==2.0.1+cpu torchvision==0.15.2+cpu --extra-index-url https://download.pytorch.org/whl/cpu
 
 # Copy application code
 COPY demo.py .
