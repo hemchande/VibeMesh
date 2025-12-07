@@ -22,7 +22,50 @@ VibeMesh processes video files to:
 - **Linux**: Uses `egl` for headless rendering
 - **Windows**: May require additional setup for OpenGL
 
-## 🚀 Installation
+## 🐳 Docker Installation (Recommended)
+
+Using Docker is the easiest way to get started with VibeMesh, as it handles all dependencies automatically.
+
+### Quick Start with Docker
+
+**CPU Version:**
+```bash
+# Build CPU image
+./build-docker.sh --cpu
+
+# Run with docker-compose
+docker-compose up -d vibemesh-cpu
+docker-compose exec vibemesh-cpu bash
+
+# Or run directly
+docker run --rm -it \
+    -v $(pwd)/input:/app/input \
+    -v $(pwd)/output:/app/output \
+    -v $(pwd)/data:/app/data \
+    vibemesh-cpu:latest bash
+```
+
+**GPU Version (requires NVIDIA Docker):**
+```bash
+# Build GPU image
+./build-docker.sh --gpu
+
+# Run with docker-compose
+docker-compose up -d vibemesh-gpu
+docker-compose exec vibemesh-gpu bash
+
+# Or run directly
+docker run --rm -it \
+    --gpus all \
+    -v $(pwd)/input:/app/input \
+    -v $(pwd)/output:/app/output \
+    -v $(pwd)/data:/app/data \
+    vibemesh-gpu:latest bash
+```
+
+For detailed Docker instructions, see [DOCKER_GUIDE.md](DOCKER_GUIDE.md).
+
+## 🚀 Manual Installation
 
 ### 1. Clone the Repository
 

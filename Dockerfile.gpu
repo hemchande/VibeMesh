@@ -1,0 +1,66 @@
+# Dockerfile for VibeMesh - GPU/CUDA-enabled inference
+FROM nvidia/cuda:12.1.0-cudnn8-runtime-ubuntu22.04
+
+# Install Python 3.11 and system dependencies
+RUN apt-get update && apt-get install -y \
+    python3.11 \
+    python3.11-dev \
+    python3-pip \
+    build-essential \
+    git \
+    curl \
+    wget \
+    libgl1-mesa-glx \
+    libglib2.0-0 \
+    libsm6 \
+    libxext6 \
+    libxrender-dev \
+    libgomp1 \
+    libosmesa6 \
+    ffmpeg \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create symlinks for python
+RUN rm -f /usr/bin/python /usr/bin/python3 && \
+    ln -s /usr/bin/python3.11 /usr/bin/python && \
+    ln -s /usr/bin/python3.11 /usr/bin/python3
+
+# Verify CUDA installation
+RUN nvidia-smi || echo "⚠️  nvidia-smi not available (may be fine if GPU not mounted)"
+
+# Set working directory
+WORKDIR /app
+
+# Set environment variables for headless rendering
+ENV PYOPENGL_PLATFORM=osmesa
+ENV DISPLAY=:99
+ENV CUDA_VISIBLE_DEVICES=0
+
+# Copy requirements first for better caching
+COPY requirements.txt .
+
+# Upgrade pip and install PyTorch with CUDA support
+RUN pip install --no-cache-dir --upgrade pip setuptools wheel && \
+    pip install --no-cache-dir torch torchvision --index-url https://download.pytorch.org/whl/cu121
+
+# Install Python dependencies
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Verify CUDA and PyTorch installation
+RUN python3 -c "import torch; print(f'PyTorch version: {torch.__version__}'); print(f'CUDA available: {torch.cuda.is_available()}'); print(f'CUDA version: {torch.version.cuda if torch.cuda.is_available() else \"N/A\"}'); print(f'Device count: {torch.cuda.device_count() if torch.cuda.is_available() else 0}')" && \
+    python3 -c "import cv2; print(f'OpenCV version: {cv2.__version__}')"
+
+# Copy application code
+COPY demo.py .
+COPY overlay_mesh_on_video.py .
+COPY overlay_mesh_with_hrnet_validation.py .
+COPY merge_person_tracks.py .
+COPY lib/ ./lib/
+COPY configs/ ./configs/
+
+# Create directories for data and outputs
+RUN mkdir -p data/vibe_data output
+
+# Default command
+CMD ["/bin/bash"]
+

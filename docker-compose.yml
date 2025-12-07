@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  vibemesh-cpu:
+    build:
+      context: .
+      dockerfile: Dockerfile.cpu
+    image: vibemesh-cpu:latest
+    container_name: vibemesh-cpu
+    volumes:
+      # Mount current directory for input videos and outputs
+      - ./data:/app/data
+      - ./output:/app/output
+      # Mount input videos directory
+      - ./input:/app/input
+    environment:
+      - PYOPENGL_PLATFORM=osmesa
+      - DISPLAY=:99
+    command: /bin/bash
+    stdin_open: true
+    tty: true
+
+  vibemesh-gpu:
+    build:
+      context: .
+      dockerfile: Dockerfile.gpu
+    image: vibemesh-gpu:latest
+    container_name: vibemesh-gpu
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    volumes:
+      # Mount current directory for input videos and outputs
+      - ./data:/app/data
+      - ./output:/app/output
+      # Mount input videos directory
+      - ./input:/app/input
+    environment:
+      - PYOPENGL_PLATFORM=osmesa
+      - DISPLAY=:99
+      - CUDA_VISIBLE_DEVICES=0
+    command: /bin/bash
+    stdin_open: true
+    tty: true
+
