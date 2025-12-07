@@ -1,7 +1,60 @@
-.idea/
-data
+# Python
 __pycache__/
-vibe-env/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Virtual Environment
+venv/
+env/
+ENV/
+.venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Environment variables
+.env
+*.env
+
+# Model files and checkpoints (large files)
+*.pth
+*.pth.tar
+*.ckpt
+*.pkl
+data/vibe_data/*.pth
+data/vibe_data/*.pth.tar
+
+# Output files
 output/
+technique_comparisons/
+mesh_visualizations/
 *.mp4
-results
+*.mov
+*.avi
+*.gif
+*.png
+*.jpg
+*.jpeg
+
+# Logs
+*.log
+logs/
+
+# Temporary files
+*.tmp
+*.temp
+.DS_Store
+
+# SMPL model files (download separately)
+# Uncomment if you don't want to track SMPL models
+# data/vibe_data/*

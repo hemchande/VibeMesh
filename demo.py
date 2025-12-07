@@ -15,7 +15,12 @@
 # Contact: ps-license@tuebingen.mpg.de
 
 import os
-os.environ['PYOPENGL_PLATFORM'] = 'egl'
+import platform
+# Use osmesa for macOS, egl for Linux
+if platform.system() == 'Darwin':
+    os.environ['PYOPENGL_PLATFORM'] = 'osmesa'
+else:
+    os.environ['PYOPENGL_PLATFORM'] = 'egl'
 
 import cv2
 import time
@@ -30,7 +35,6 @@ from multi_person_tracker import MPT
 from torch.utils.data import DataLoader
 
 from lib.models.vibe import VIBE_Demo
-from lib.utils.renderer import Renderer
 from lib.dataset.inference import Inference
 from lib.utils.smooth_pose import smooth_pose
 from lib.data_utils.kp_utils import convert_kps
@@ -112,7 +116,7 @@ def main(args):
 
     # ========= Load pretrained weights ========= #
     pretrained_file = download_ckpt(use_3dpw=False)
-    ckpt = torch.load(pretrained_file)
+    ckpt = torch.load(pretrained_file, map_location='cpu', weights_only=False)
     print(f'Performance of pretrained model on 3DPW: {ckpt["performance"]}')
     ckpt = ckpt['gen_state_dict']
     model.load_state_dict(ckpt, strict=False)
@@ -273,6 +277,7 @@ def main(args):
 
     if not args.no_render:
         # ========= Render results as a single video ========= #
+        from lib.utils.renderer import Renderer
         renderer = Renderer(resolution=(orig_width, orig_height), orig_img=True, wireframe=args.wireframe)
 
         output_img_folder = f'{image_folder}_output'

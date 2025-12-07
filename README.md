@@ -1,185 +1,396 @@
-# VIBE: Video Inference for Human Body Pose and Shape Estimation [CVPR-2020]
-[![report](https://img.shields.io/badge/arxiv-report-red)](https://arxiv.org/abs/1912.05656) [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/drive/1dFfwxZ52MN86FA6uFNypMEdFShd2euQA) [![PWC](https://img.shields.io/endpoint.svg?url=https://paperswithcode.com/badge/vibe-video-inference-for-human-body-pose-and/3d-human-pose-estimation-on-3dpw)](https://paperswithcode.com/sota/3d-human-pose-estimation-on-3dpw?p=vibe-video-inference-for-human-body-pose-and)
+# VibeMesh - 3D Human Mesh Overlay on Video
 
-<p float="center">
-  <img src="doc/assets/header_1.gif" width="49%" />
-  <img src="doc/assets/header_2.gif" width="49%" />
-</p>
+A comprehensive tool for running VIBE (Video Inference for Human Body Pose and Shape Estimation) mesh inference on videos and overlaying 3D SMPL meshes on the original video frames.
 
-Check our YouTube videos below for more details.
+## 🎯 Overview
 
-| Paper Video                                                                                                | Qualitative Results                                                                                                |
-|------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------|
-| [![PaperVideo](https://img.youtube.com/vi/rIr-nX63dUA/0.jpg)](https://www.youtube.com/watch?v=rIr-nX63dUA) | [![QualitativeResults](https://img.youtube.com/vi/fW0sIZfQcIs/0.jpg)](https://www.youtube.com/watch?v=fW0sIZfQcIs) |
+VibeMesh processes video files to:
+1. **Track people** in the video using multi-person tracking
+2. **Estimate 3D human pose and shape** using VIBE (SMPL parameters)
+3. **Overlay 3D mesh** on the original video with smooth interpolation and temporal smoothing
 
-<!-- <sub>Sources: left video - [https://www.youtube.com/watch?v=qlPRDVqYO74](https://www.youtube.com/watch?v=qlPRDVqYO74), right video - [https://www.youtube.com/watch?v=Opry3F6aB1I](https://www.youtube.com/watch?v=Opry3F6aB1I)
-</sub> -->
+## 📋 Prerequisites
 
-> [**VIBE: Video Inference for Human Body Pose and Shape Estimation**](https://arxiv.org/abs/1912.05656),            
-> [Muhammed Kocabas](https://ps.is.tuebingen.mpg.de/person/mkocabas), [Nikos Athanasiou](https://ps.is.tuebingen.mpg.de/person/nathanasiou), 
-[Michael J. Black](https://ps.is.tuebingen.mpg.de/person/black),        
-> *IEEE Computer Vision and Pattern Recognition, 2020* 
+- **Python 3.7+** (Python 3.11 recommended)
+- **PyTorch** (CPU or CUDA-enabled)
+- **OpenCV** for video processing
+- **SMPL model files** (will be downloaded automatically)
 
-## Features
+### System Requirements
 
-_**V**ideo **I**nference for **B**ody Pose and Shape **E**stimation_ (VIBE) is a video pose and shape estimation method.
-It predicts the parameters of SMPL body model for each frame of an input video. Pleaser refer to our [arXiv report](https://arxiv.org/abs/1912.05656) for further details.
+- **macOS**: Uses `osmesa` for OpenGL rendering
+- **Linux**: Uses `egl` for headless rendering
+- **Windows**: May require additional setup for OpenGL
 
-This implementation:
+## 🚀 Installation
 
-- has the demo and training code for VIBE implemented purely in PyTorch,
-- can work on arbitrary videos with multiple people,
-- supports both CPU and GPU inference (though GPU is way faster),
-- is fast, up-to 30 FPS on a RTX2080Ti (see [this table](doc/demo.md#runtime-performance)),
-- achieves SOTA results on 3DPW and MPI-INF-3DHP datasets,
-- includes Temporal SMPLify implementation.
-- includes the training code and detailed instruction on how to train it from scratch.
-- can create an FBX/glTF output to be used with major graphics softwares.
-
-<p float="center">
-  <img src="doc/assets/method_1.gif" width="49%" />
-  <img src="doc/assets/parkour.gif" width="49%" />
-</p>
-
-## Updates
-
-- 05/01/2021: Windows installation tutorial is added thanks to amazing [@carlosedubarreto](https://github.com/carlosedubarreto)
-- 06/10/2020: Support OneEuroFilter smoothing.
-- 14/09/2020: FBX/glTF conversion script is released.
-
-## Getting Started
-VIBE has been implemented and tested on Ubuntu 18.04 with python >= 3.7. It supports both GPU and CPU inference.
-If you don't have a suitable device, try running our Colab demo. 
-
-Clone the repo:
-```bash
-git clone https://github.com/mkocabas/VIBE.git
-```
-
-Install the requirements using `virtualenv` or `conda`:
-```bash
-# pip
-source scripts/install_pip.sh
-
-# conda
-source scripts/install_conda.sh
-```
-
-## Running the Demo
-
-We have prepared a nice demo code to run VIBE on arbitrary videos. 
-First, you need download the required data(i.e our trained model and SMPL model parameters). To do this you can just run:
+### 1. Clone the Repository
 
 ```bash
-source scripts/prepare_data.sh
+git clone https://github.com/hemchande/VibeMesh.git
+cd VibeMesh
 ```
 
-Then, running the demo is as simple as:
+### 2. Create Virtual Environment
 
 ```bash
-# Run on a local video
-python demo.py --vid_file sample_video.mp4 --output_folder output/ --display
-
-# Run on a YouTube video
-python demo.py --vid_file https://www.youtube.com/watch?v=wPZP8Bwxplo --output_folder output/ --display
+python3 -m venv venv
+source venv/bin/activate  # On macOS/Linux
+# or
+venv\Scripts\activate  # On Windows
 ```
 
-Refer to [`doc/demo.md`](doc/demo.md) for more details about the demo code.
+### 3. Install Dependencies
 
-Sample demo output with the `--sideview` flag:
-
-<p float="left">
-  <img src="doc/assets/sample_video.gif" width="30%" />
-</p>
-
-### FBX and glTF output (New Feature!)
-We provide a script to convert VIBE output to standalone FBX/glTF files to be used in 3D graphics tools like
-Blender, Unity etc. You need to follow steps below to be able to run the conversion script.
-
-- You need to download FBX files for SMPL body model
-    - Go to [SMPL website](https://smpl.is.tue.mpg.de/) and create an account.
-    - Download the Unity-compatible FBX file through the [link](https://psfiles.is.tuebingen.mpg.de/downloads/smpl/SMPL_unity_v-1-0-0-zip)
-    - Unzip the contents and locate them `data/SMPL_unity_v.1.0.0`.
-- Install Blender python API
-    - Note that we tested our script with Blender v2.8.0 and v2.8.3.
-- Run the command below to convert VIBE output to FBX:
-```
-python lib/utils/fbx_output.py \
-    --input output/sample_video/vibe_output.pkl \
-    --output output/sample_video/fbx_output.fbx \ # specify the file extension as *.glb for glTF
-    --fps_source 30 \
-    --fps_target 30 \
-    --gender <male or female> \
-    --person_id <tracklet id from VIBE output>
-
-``` 
-### Windows Installation Tutorial
-
-You can follow the instructions provided by [@carlosedubarreto](https://github.com/carlosedubarreto) to install and run VIBE on a Windows machine:
-
-- VIBE windows installation tutorial: https://youtu.be/3qhs5IRJ1LI
-- FBX conversion: https://youtu.be/w1biKeiQThY
-- Helper github repo: https://github.com/carlosedubarreto/vibe_win_install
-
-## Google Colab
-If you do not have a suitable environment to run this project then you could give Google Colab a try. 
-It allows you to run the project in the cloud, free of charge. You may try our Colab demo using the notebook we have prepared: 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/drive/1dFfwxZ52MN86FA6uFNypMEdFShd2euQA)
-
-
-## Training
-Run the commands below to start training:
-
-```shell script
-source scripts/prepare_training_data.sh
-python train.py --cfg configs/config.yaml
+```bash
+pip install --upgrade pip
+pip install -r requirements.txt
 ```
 
-Note that the training datasets should be downloaded and prepared before running data processing script.
-Please see [`doc/train.md`](doc/train.md) for details on how to prepare them.
- 
-## Evaluation
+**Note**: Some dependencies may require specific versions. If you encounter issues:
 
-Here we compare VIBE with recent state-of-the-art methods on 3D pose estimation datasets. Evaluation metric is
-Procrustes Aligned Mean Per Joint Position Error (PA-MPJPE) in mm.
+- **TensorFlow 1.15.4**: Required for certain utilities (legacy version)
+- **PyTorch**: Install appropriate version for your system:
+  ```bash
+  # For CPU
+  pip install torch torchvision
+  
+  # For CUDA 11.8
+  pip install torch torchvision --index-url https://download.pytorch.org/whl/cu118
+  ```
 
-| Models         | 3DPW &#8595; | MPI-INF-3DHP &#8595; | H36M &#8595; |
-|----------------|:----:|:------------:|:----:|
-| SPIN           | 59.2 |     67.5     | **41.1** |
-| Temporal HMR   | 76.7 |     89.8     | 56.8 |
-| VIBE           | 56.5 |     **63.4**     | 41.5 |
+### 4. Download SMPL Model
 
-See [`doc/eval.md`](doc/eval.md) to reproduce the results in this table or 
-evaluate a pretrained model.
+The SMPL model files will be downloaded automatically on first run. Alternatively, you can download manually:
 
-**Correction**: Due to a mistake in dataset preprocessing, VIBE trained with 3DPW results in Table 1 of the original paper are not correct.
-Besides, even though training with 3DPW guarantees better quantitative performance, it does not give good 
-qualitative results. ArXiv version will be updated with the corrected results. 
+```bash
+# Create data directory
+mkdir -p data/vibe_data
 
-## Citation
+# Download SMPL model (if needed)
+# The download_ckpt function in demo.py will handle this automatically
+```
 
-```bibtex
-@inproceedings{kocabas2019vibe,
-  title={VIBE: Video Inference for Human Body Pose and Shape Estimation},
-  author={Kocabas, Muhammed and Athanasiou, Nikos and Black, Michael J.},
-  booktitle = {The IEEE Conference on Computer Vision and Pattern Recognition (CVPR)},
-  month = {June},
-  year = {2020}
+## 📖 Usage
+
+### Quick Start: Run Mesh Inference on a Video
+
+The workflow consists of **two steps**:
+
+1. **Run VIBE inference** to extract pose and shape parameters
+2. **Generate mesh overlay** video with 3D SMPL mesh rendered on the original video
+
+#### Step 1: Run VIBE Inference
+
+```bash
+python demo.py \
+    --vid_file path/to/your/video.mp4 \
+    --output_folder output/vibe_results \
+    --no_render \
+    --vibe_batch_size 32 \
+    --tracker_batch_size 4
+```
+
+**Parameters**:
+- `--vid_file`: Path to input video file (`.mp4`, `.mov`, `.avi`, etc.)
+- `--output_folder`: Directory to save VIBE output
+- `--no_render`: Skip rendering (faster, recommended for inference)
+- `--vibe_batch_size`: Batch size for VIBE model (default: 32)
+- `--tracker_batch_size`: Batch size for person tracker (default: 4)
+- `--tracking_method`: `'bbox'` (default) or `'pose'`
+- `--detector`: Person detector type (default: `'yolo'`)
+
+**Output**: Creates a `vibe_output.pkl` file containing:
+- SMPL pose parameters (θ)
+- Shape parameters (β)
+- Camera parameters
+- 2D/3D keypoints
+- Tracked person IDs and frame ranges
+
+#### Step 2: Generate Mesh Overlay
+
+```bash
+python overlay_mesh_on_video.py \
+    --vibe_output output/vibe_results/video_name/vibe_output.pkl \
+    --video path/to/your/video.mp4 \
+    --output output/mesh_overlay.mp4 \
+    --interpolate \
+    --interpolation_method cubic \
+    --smoothing_window 5
+```
+
+**Parameters**:
+- `--vibe_output`: Path to `vibe_output.pkl` from Step 1
+- `--video`: Path to original video file
+- `--output`: Path to output video file (`.mp4`)
+- `--interpolate`: Enable frame interpolation for missing poses (default: True)
+- `--no_interpolate`: Disable interpolation (only show mesh on tracked frames)
+- `--interpolation_method`: `'linear'`, `'quadratic'`, or `'cubic'` (default: `'cubic'`)
+- `--smoothing_window`: Temporal smoothing window size (default: 5, range: 3-7)
+- `--no_smoothing`: Disable temporal smoothing
+- `--frame_start`: Start frame number (optional)
+- `--frame_end`: End frame number (optional)
+- `--person_id`: Specific person ID to visualize (optional, auto-selects if not provided)
+
+### Complete Example Script
+
+Create a script `run_mesh_inference.sh`:
+
+```bash
+#!/bin/bash
+# Run complete mesh inference pipeline
+
+set -e
+
+VIDEO_PATH="path/to/your/video.mp4"
+OUTPUT_DIR="output"
+VIBE_OUTPUT_DIR="$OUTPUT_DIR/vibe_results"
+MESH_OUTPUT_DIR="$OUTPUT_DIR/mesh_overlays"
+
+# Extract video name (without extension)
+VIDEO_NAME=$(basename "$VIDEO_PATH" | sed 's/\.[^.]*$//')
+VIBE_OUTPUT_FILE="$VIBE_OUTPUT_DIR/$VIDEO_NAME/vibe_output.pkl"
+MESH_OUTPUT_FILE="$MESH_OUTPUT_DIR/${VIDEO_NAME}_mesh_overlay.mp4"
+
+echo "🎬 Running VIBE Mesh Inference"
+echo "==============================="
+echo "Video: $VIDEO_PATH"
+echo ""
+
+# Step 1: Run VIBE if output doesn't exist
+if [ ! -f "$VIBE_OUTPUT_FILE" ]; then
+    echo "📹 Step 1: Running VIBE on video..."
+    mkdir -p "$VIBE_OUTPUT_DIR"
+    
+    python demo.py \
+        --vid_file "$VIDEO_PATH" \
+        --output_folder "$VIBE_OUTPUT_DIR" \
+        --no_render \
+        --vibe_batch_size 32 \
+        --tracker_batch_size 4
+    
+    if [ ! -f "$VIBE_OUTPUT_FILE" ]; then
+        echo "❌ VIBE output not found. Check the output directory structure."
+        exit 1
+    fi
+    
+    echo "✅ VIBE processing complete!"
+else
+    echo "✅ VIBE output already exists: $VIBE_OUTPUT_FILE"
+fi
+
+echo ""
+echo "📊 Step 2: Generating mesh overlay..."
+
+mkdir -p "$MESH_OUTPUT_DIR"
+
+python overlay_mesh_on_video.py \
+    --vibe_output "$VIBE_OUTPUT_FILE" \
+    --video "$VIDEO_PATH" \
+    --output "$MESH_OUTPUT_FILE" \
+    --interpolate \
+    --interpolation_method cubic \
+    --smoothing_window 5
+
+if [ -f "$MESH_OUTPUT_FILE" ]; then
+    echo ""
+    echo "✅ Mesh overlay complete!"
+    echo "   Output: $MESH_OUTPUT_FILE"
+    ls -lh "$MESH_OUTPUT_FILE"
+else
+    echo "❌ Mesh overlay failed - output file not found"
+    exit 1
+fi
+```
+
+Make it executable and run:
+
+```bash
+chmod +x run_mesh_inference.sh
+./run_mesh_inference.sh
+```
+
+## 🎨 Advanced Options
+
+### Custom Frame Range
+
+Process only a specific range of frames:
+
+```bash
+python overlay_mesh_on_video.py \
+    --vibe_output output/vibe_output.pkl \
+    --video input.mp4 \
+    --output output.mp4 \
+    --frame_start 100 \
+    --frame_end 500 \
+    --interpolate
+```
+
+### Multiple People
+
+If multiple people are detected, specify which person to overlay:
+
+```bash
+python overlay_mesh_on_video.py \
+    --vibe_output output/vibe_output.pkl \
+    --video input.mp4 \
+    --output output.mp4 \
+    --person_id 0 \
+    --interpolate
+```
+
+### Reduce Jitter (Faster Motion)
+
+Increase smoothing window for smoother results:
+
+```bash
+python overlay_mesh_on_video.py \
+    --vibe_output output/vibe_output.pkl \
+    --video input.mp4 \
+    --output output.mp4 \
+    --smoothing_window 7 \
+    --interpolation_method cubic
+```
+
+### Faster Processing (Less Smoothing)
+
+```bash
+python overlay_mesh_on_video.py \
+    --vibe_output output/vibe_output.pkl \
+    --video input.mp4 \
+    --output output.mp4 \
+    --smoothing_window 3 \
+    --interpolation_method linear
+```
+
+## 📁 Output Structure
+
+After running the complete pipeline:
+
+```
+output/
+├── vibe_results/
+│   └── video_name/
+│       ├── vibe_output.pkl          # VIBE inference results
+│       ├── images/                   # Extracted frames (if saved)
+│       └── ...
+└── mesh_overlays/
+    └── video_name_mesh_overlay.mp4   # Final output video
+```
+
+## 🔧 Troubleshooting
+
+### Issue: "No module named 'HRNET'" or "No module named 'SimpleHRNet'"
+
+**Solution**: HRNet validation is optional. The mesh overlay will work without it. If you want HRNet validation, install separately:
+
+```bash
+# HRNet is optional and not included in requirements.txt
+# The overlay will work fine without it
+```
+
+### Issue: OpenGL/rendering errors on macOS
+
+**Solution**: The code automatically uses `osmesa` for macOS. If issues persist:
+
+```bash
+export PYOPENGL_PLATFORM=osmesa
+python overlay_mesh_on_video.py ...
+```
+
+### Issue: CUDA out of memory
+
+**Solution**: Reduce batch sizes:
+
+```bash
+python demo.py \
+    --vid_file video.mp4 \
+    --output_folder output \
+    --vibe_batch_size 16 \
+    --tracker_batch_size 2
+```
+
+### Issue: Missing frames in overlay
+
+**Solution**: Ensure interpolation is enabled:
+
+```bash
+python overlay_mesh_on_video.py \
+    --vibe_output output.pkl \
+    --video input.mp4 \
+    --output output.mp4 \
+    --interpolate \
+    --interpolation_method cubic
+```
+
+### Issue: Jittery mesh overlay
+
+**Solution**: Increase smoothing window:
+
+```bash
+python overlay_mesh_on_video.py \
+    ... \
+    --smoothing_window 7 \
+    --interpolation_method cubic
+```
+
+## 📊 Performance Tips
+
+1. **Batch Size**: Larger batch sizes = faster processing but more memory
+   - GPU: `--vibe_batch_size 32` (default)
+   - CPU: `--vibe_batch_size 16` or lower
+
+2. **Interpolation**: Cubic interpolation is slower but more accurate for fast motions
+
+3. **Smoothing**: Higher smoothing windows reduce jitter but may blur fast motions
+   - Fast motion (gymnastics): `--smoothing_window 5`
+   - Slow motion: `--smoothing_window 3`
+
+4. **Skip Rendering**: Always use `--no_render` in `demo.py` if you're only generating mesh overlays
+
+## 📝 File Format
+
+### VIBE Output (`vibe_output.pkl`)
+
+A dictionary containing:
+```python
+{
+    person_id: {
+        'frame_ids': np.array([0, 1, 2, ...]),  # Frame numbers
+        'pose': np.array([...]),  # SMPL pose parameters (θ)
+        'betas': np.array([...]), # SMPL shape parameters (β)
+        'cam': np.array([...]),   # Camera parameters
+        'verts': np.array([...]), # 3D mesh vertices
+        'kp_2d': np.array([...]), # 2D keypoints
+        'kp_3d': np.array([...]), # 3D keypoints
+        ...
+    }
 }
 ```
 
-## License
-This code is available for **non-commercial scientific research purposes** as defined in the [LICENSE file](LICENSE). By downloading and using this code you agree to the terms in the [LICENSE](LICENSE). Third-party datasets and software are subject to their respective licenses.
+## 🤝 Contributing
 
+Contributions are welcome! Please feel free to submit a Pull Request.
 
-## References
-We indicate if a function or script is borrowed externally inside each file. Here are some great resources we 
-benefit:
+## 📄 License
 
-- Pretrained HMR and some functions are borrowed from [SPIN](https://github.com/nkolot/SPIN).
-- SMPL models and layer is from [SMPL-X model](https://github.com/vchoutas/smplx).
-- Some functions are borrowed from [Temporal HMR](https://github.com/akanazawa/human_dynamics).
-- Some functions are borrowed from [HMR-pytorch](https://github.com/MandyMo/pytorch_HMR).
-- Some functions are borrowed from [Kornia](https://github.com/kornia/kornia).
-- Pose tracker is from [STAF](https://github.com/soulslicer/openpose/tree/staf).
+This project is based on [VIBE](https://github.com/mkocabas/VIBE) by [mkocabas](https://github.com/mkocabas).
+
+**Original VIBE License**:
+- Copyright©2019 Max-Planck-Gesellschaft zur Förderung der Wissenschaften e.V. (MPG)
+- See [LICENSE](LICENSE) file for details
+
+## 🙏 Acknowledgments
+
+- **VIBE**: Video Inference for Human Body Pose and Shape Estimation ([paper](https://arxiv.org/abs/1912.05656))
+- **SMPL**: Skinned Multi-Person Linear Model
+- **Multi-Person Tracker**: For person detection and tracking
+
+## 📧 Support
+
+For issues, questions, or contributions, please open an issue on [GitHub](https://github.com/hemchande/VibeMesh/issues).
+
+---
+
+**Last Updated**: December 2025
 
