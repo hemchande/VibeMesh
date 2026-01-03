@@ -2,6 +2,8 @@
 
 A comprehensive tool for running VIBE (Video Inference for Human Body Pose and Shape Estimation) mesh inference on videos and overlaying 3D SMPL meshes on the original video frames.
 
+Video Demo: https://youtu.be/BXYagq2uPwo
+
 ## 🎯 Overview
 
 VibeMesh processes video files to:
